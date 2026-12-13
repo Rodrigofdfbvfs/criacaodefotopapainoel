@@ -1,0 +1,19 @@
+# System files
+.DS_Store
+Thumbs.db
+*.log
+
+# Legacy tracking scripts removed from the page
+js/
+
+# Unused assets from the original recipe landing page
+assets/bonus1.webp
+assets/bonus2.webp
+assets/bonus3.webp
+assets/espetinhos-codorna.webp
+assets/garantia.png
+assets/hero.webp
+assets/hero-papai-noel.webp
+assets/kit.webp
+assets/queijo-ervas.webp
+assets/recipe*.webp
