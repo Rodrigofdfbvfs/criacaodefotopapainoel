@@ -11,7 +11,42 @@ document.querySelector('#close-lightbox').addEventListener('click',()=>modal.clo
 modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});
 modal.addEventListener('close',()=>lastTrigger?.focus());
 document.querySelectorAll('.faq details').forEach(detail=>detail.addEventListener('toggle',()=>{if(detail.open)document.querySelectorAll('.faq details').forEach(other=>{if(other!==detail)other.open=false;});}));
-fetch('offer.json').then(r=>r.json()).then(offer=>{if(offer.salesEnabled!==true)return;for(const key of ['basic','super']){const value=offer[key+'Checkout'];if(!value)continue;try{const url=new URL(value);if(url.protocol!=='https:')continue;const b=document.querySelector(`[data-plan="${key}"]`);const a=document.createElement('a');a.className=b.className;a.dataset.plan=key;a.textContent=b.textContent;for(const [k,v] of new URLSearchParams(location.search)){if(k.startsWith('utm_')||['src','sck','xcod','fbclid','gclid'].includes(k))url.searchParams.set(k,v);}a.href=url.href;b.replaceWith(a);}catch{}}if(offer.basicCheckout&&offer.superCheckout)document.querySelector('#checkout-status')?.setAttribute('hidden','');}).catch(()=>{});
+const attributionKeys=['src','sck','xcod','fbclid','gclid','ttclid','msclkid','gbraid','wbraid','kclid'];
+const attributionStorageKey='checkout_attribution';
+function checkoutAttribution(){
+  let saved={};
+  try{saved=JSON.parse(sessionStorage.getItem(attributionStorageKey)||'{}')||{};}catch{}
+  const current=new URLSearchParams(location.search);
+  for(const [key,value] of current){
+    if((key.startsWith('utm_')||attributionKeys.includes(key))&&value)saved[key]=value;
+  }
+  try{sessionStorage.setItem(attributionStorageKey,JSON.stringify(saved));}catch{}
+  return saved;
+}
+function checkoutUrl(value){
+  const url=new URL(value);
+  if(url.protocol!=='https:')throw new Error('Checkout inseguro');
+  for(const [key,paramValue] of Object.entries(checkoutAttribution()))url.searchParams.set(key,paramValue);
+  return url.href;
+}
+fetch('offer.json').then(r=>r.json()).then(offer=>{
+  if(offer.salesEnabled!==true)return;
+  for(const key of ['basic','super']){
+    const value=offer[key+'Checkout'];
+    const button=document.querySelector(`[data-plan="${key}"]`);
+    if(!value||!button)continue;
+    try{
+      const link=document.createElement('a');
+      link.className=button.className;
+      link.dataset.plan=key;
+      link.textContent=button.textContent;
+      link.href=checkoutUrl(value);
+      link.addEventListener('click',()=>{link.href=checkoutUrl(value);});
+      button.replaceWith(link);
+    }catch{}
+  }
+  if(offer.basicCheckout&&offer.superCheckout)document.querySelector('#checkout-status')?.setAttribute('hidden','');
+}).catch(()=>{});
 
 
 const offerDate=document.querySelector('#offer-date');function refreshOfferDate(){if(offerDate)offerDate.textContent=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit'}).format(new Date());}refreshOfferDate();setInterval(refreshOfferDate,60000);
